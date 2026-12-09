@@ -36,24 +36,29 @@ private val Light = lightColorScheme(
 )
 
 private val Dark = darkColorScheme(
-    primary = Color(0xFF8FBFA4),
-    onPrimary = Color(0xFF0E2219),
-    primaryContainer = Color(0xFF244536),
-    onPrimaryContainer = Color(0xFFD5EADD),
+    primary = Color(0xFF3E8F6E),
+    onPrimary = Color(0xFFF6F1E8),
+    primaryContainer = Color(0xFF214838),
+    onPrimaryContainer = Color(0xFFD7F0E4),
     secondary = Color(0xFFE6C36A),
-    secondaryContainer = Color(0xFF244536),
-    onSecondaryContainer = Color(0xFFD5EADD),
-    background = Color(0xFF141210),
-    onBackground = Color(0xFFF6F1E8),
-    surface = Color(0xFF1C1916),
-    onSurface = Color(0xFFF6F1E8),
-    surfaceVariant = Color(0xFF2A2520),
-    onSurfaceVariant = Color(0xFFCFC6BA),
-    surfaceContainer = Color(0xFF211D19),
-    surfaceContainerHigh = Color(0xFF2A2520),
-    surfaceContainerHighest = Color(0xFF332D27),
-    outline = Color(0xFF4A423A),
+    onSecondary = Color(0xFF2A2108),
+    secondaryContainer = Color(0xFF214838),
+    onSecondaryContainer = Color(0xFFD7F0E4),
+    background = Color(0xFF100F0D),
+    onBackground = Color(0xFFF4EFE6),
+    surface = Color(0xFF181614),
+    onSurface = Color(0xFFF4EFE6),
+    surfaceVariant = Color(0xFF2C2824),
+    onSurfaceVariant = Color(0xFFDDD4C8),
+    surfaceContainer = Color(0xFF1E1B18),
+    surfaceContainerHigh = Color(0xFF2A2622),
+    surfaceContainerHighest = Color(0xFF352F2A),
+    outline = Color(0xFF8A8076),
+    outlineVariant = Color(0xFF4A433C),
     error = Color(0xFFFFB4A8),
+    onError = Color(0xFF442926),
+    errorContainer = Color(0xFF5C2E28),
+    onErrorContainer = Color(0xFFFFDAD4),
 )
 
 @Composable
@@ -66,7 +71,7 @@ fun isDark(mode: ThemeMode): Boolean = when (mode) {
 @Composable
 fun M633Theme(mode: ThemeMode, content: @Composable () -> Unit) {
     val dark = isDark(mode)
-    val extra = if (dark) Extra(Color(0xFFB7AEA2), Color(0xFF3A332C), true)
+    val extra = if (dark) Extra(Color(0xFFD0C6BA), Color(0xFF4A433C), true)
     else Extra(Color(0xFF8A867F), Color(0xFFE7E1D6), false)
     CompositionLocalProvider(LocalExtra provides extra) {
         MaterialTheme(colorScheme = if (dark) Dark else Light, content = content)

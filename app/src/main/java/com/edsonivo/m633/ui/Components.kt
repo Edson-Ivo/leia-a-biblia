@@ -200,11 +200,12 @@ fun TreeImage(streak: Int, shownStage: Int, size: Dp, modifier: Modifier = Modif
 @Composable
 fun NextSilhouette(stageIndex: Int, size: Dp) {
     val stage = Tree.STAGES[stageIndex]
+    val plate = if (LocalExtra.current.dark) Color(0xFFE7E1D6) else MaterialTheme.colorScheme.surfaceContainerHigh
     Box(
         Modifier
             .size(size)
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            .background(plate),
         contentAlignment = Alignment.Center,
     ) {
         Image(

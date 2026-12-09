@@ -221,7 +221,7 @@ fun AboutScreen(version: String) {
         )
         AboutBlock(
             "Limites",
-            "O Android não deixa um app comum travar outro. O M 6:33 mostra uma tela por cima, em geral um instante depois de o app abrir. Se uma permissão for revogada ou o celular encerrar o app, a pergunta não aparece.",
+            "Ao barrar um app, o M 6:33 fecha esse app e mostra a pergunta por cima. O Android não permite uma trava absoluta: o app pode ser aberto de novo, e a pergunta volta. Se uma permissão for revogada ou o celular encerrar o M 6:33, a pergunta não aparece.",
         )
         AboutBlock(
             "Textos bíblicos",

@@ -1,10 +1,13 @@
 package com.edsonivo.m633.guard
 
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.PixelFormat
+import android.os.Build
 import android.provider.Settings
 import android.view.KeyEvent
 import android.view.View
+import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.widget.FrameLayout
 import androidx.compose.foundation.background
@@ -20,6 +23,8 @@ import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.edsonivo.m633.MainActivity
 import com.edsonivo.m633.app
+import com.edsonivo.m633.core.DayStatus
+import com.edsonivo.m633.core.ThemeMode
 import com.edsonivo.m633.system.Apps
 import com.edsonivo.m633.ui.GateFlow
 import com.edsonivo.m633.ui.GateActions
@@ -29,8 +34,14 @@ import com.edsonivo.m633.ui.theme.M633Theme
 class Overlay(private val service: GuardService) {
     private val wm = service.getSystemService(WindowManager::class.java)
     private var root: View? = null
+    var gatedPackage: String? = null
+        private set
 
     val showing: Boolean get() = root != null
+
+    fun remember(pkg: String) {
+        gatedPackage = pkg
+    }
 
     fun show() {
         if (root != null || !Settings.canDrawOverlays(service)) return
@@ -67,16 +78,42 @@ class Overlay(private val service: GuardService) {
             PixelFormat.OPAQUE,
         ).apply {
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                fitInsetsTypes = 0
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            }
         }
         runCatching {
             wm.addView(frame, params)
             root = frame
+            applyBarIcons(frame)
         }
     }
 
     fun hide() {
         root?.let { runCatching { wm.removeViewImmediate(it) } }
         root = null
+        gatedPackage = null
+    }
+
+    private fun applyBarIcons(frame: View) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        val dark = when (service.app.store.state.value.theme) {
+            ThemeMode.DARK -> true
+            ThemeMode.LIGHT -> false
+            ThemeMode.SYSTEM ->
+                (service.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        }
+        frame.post {
+            val controller = frame.windowInsetsController ?: return@post
+            val appearance = if (dark) 0 else {
+                WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+            }
+            controller.setSystemBarsAppearance(
+                appearance,
+                WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
+            )
+        }
     }
 
     private val actions = object : GateActions(service) {
@@ -97,7 +134,10 @@ class Overlay(private val service: GuardService) {
         }
 
         override fun close() {
+            val pkg = gatedPackage
+            val reopen = pkg != null && store.status() != DayStatus.OPEN
             hide()
+            if (reopen) Apps.open(service, pkg)
             GuardService.wake()
         }
     }

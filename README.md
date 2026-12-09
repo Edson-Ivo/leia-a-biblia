@@ -7,7 +7,7 @@ Sem login, sem internet, sem anúncios. Tudo fica no aparelho.
 ## Como funciona
 
 - A pessoa escolhe o app em que lê a Bíblia (por exemplo, YouVersion) e os apps que vão perguntar antes (com ícones e busca). Configurações, telefone, SMS, a tela inicial, o próprio M 6:33 e o app da Bíblia nunca podem ser marcados.
-- Ao abrir um app escolhido num dia ainda não concluído, uma tela cobre o app: **Você já leu a Bíblia hoje?**
+- Ao abrir um app escolhido num dia ainda não concluído, o M 6:33 fecha esse app e mostra a pergunta por cima: **Você já leu a Bíblia hoje?**
   - **Sim**: o app confere o tempo real que o app da Bíblia ficou em primeiro plano desde a meia-noite local (`UsageStatsManager`, eventos de atividade). Abaixo do mínimo (5 min por padrão, ajustável em 1, 3, 5, 10 ou 15), a resposta não é aceita e o app da Bíblia abre. Com o tempo atingido vem **Você fala a verdade?**; o segundo Sim conclui o dia.
   - **Não**: “Vou ler agora!” ou **Silenciar** (último valor customizado, 5, 10, 30 min ou horas e minutos). Nenhuma opção passa da meia-noite local.
 - Tudo recomeça às 00:00 do fuso do aparelho.
@@ -24,7 +24,7 @@ Sem login, sem internet, sem anúncios. Tudo fica no aparelho.
 | Notificação (opcional) | Aviso fixo do serviço em primeiro plano | Diálogo do sistema |
 | Bateria sem restrição (opcional) | Evitar que o fabricante encerre o app | Diálogo do sistema |
 
-Não há serviço de acessibilidade. O Android não deixa um app comum travar outro: o M 6:33 cobre o app com uma janela, em geral um instante depois de ele abrir.
+Não há serviço de acessibilidade. O Android não entrega a um app comum a parada forçada de outro: o M 6:33 tira o app da frente, encerra o processo em segundo plano e mostra a pergunta por cima. O app pode ser aberto de novo, e a pergunta volta.
 
 ## Estrutura
 

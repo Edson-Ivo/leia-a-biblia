@@ -1,5 +1,6 @@
 package com.edsonivo.m633.system
 
+import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -62,6 +63,17 @@ object Apps {
         val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         runCatching { context.startActivity(home) }
+    }
+
+    /**
+     * Encerra o processo do app que a própria pessoa marcou para barrar.
+     * Só alcança o que já saiu da frente. Por isso o vigia manda o app para o fundo antes.
+     * O Android não entrega a um app comum a parada forçada de outro.
+     */
+    fun killBackground(context: Context, pkg: String) {
+        if (pkg == context.packageName || pkg.isBlank()) return
+        val manager = context.getSystemService(ActivityManager::class.java) ?: return
+        runCatching { manager.killBackgroundProcesses(pkg) }
     }
 
     /** Pacotes que nunca podem ser interceptados, com o motivo mostrado na lista. */

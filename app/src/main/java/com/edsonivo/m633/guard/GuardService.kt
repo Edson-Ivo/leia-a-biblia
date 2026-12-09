@@ -27,6 +27,7 @@ import com.edsonivo.m633.system.Apps
 import com.edsonivo.m633.system.Permissions
 import com.edsonivo.m633.system.Usage
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -48,6 +49,9 @@ class GuardService : LifecycleService(), SavedStateRegistryOwner {
     private lateinit var tracker: Usage.ForegroundTracker
     private var protectedCache: Set<String> = emptySet()
     private var protectedAt = 0L
+    private var homeCache: Set<String> = emptySet()
+    private var lastDismissed = ""
+    private var lastDismissedAt = 0L
     private var lastNotice: String? = null
 
     private val receiver = object : BroadcastReceiver() {
@@ -114,10 +118,11 @@ class GuardService : LifecycleService(), SavedStateRegistryOwner {
             val wait: Long = if (watching) {
                 val fg = tracker.poll()
                 val blocked = fg != null && fg in state.blocked && fg !in protectedPackages(state.biblePackage)
-                if (status == DayStatus.OPEN && blocked) {
-                    overlay.show()
-                } else if (fg != null && !blocked && overlay.showing) {
-                    overlay.hide()
+                val home = fg != null && fg in homePackages()
+                when {
+                    status == DayStatus.OPEN && blocked -> dismissBlocked(fg!!)
+                    overlay.showing && fg != null && !home && fg != overlay.gatedPackage && !blocked &&
+                        System.currentTimeMillis() - lastDismissedAt > 2_000 -> overlay.hide()
                 }
                 POLL_MS
             } else {
@@ -126,6 +131,31 @@ class GuardService : LifecycleService(), SavedStateRegistryOwner {
             }
             withTimeoutOrNull(wait) { wakeups.receive() }
         }
+    }
+
+    /** Tira o app barrado da frente, encerra o processo e mantém a pergunta por cima. */
+    private fun dismissBlocked(pkg: String) {
+        overlay.remember(pkg)
+        if (!overlay.showing) overlay.show()
+        val now = System.currentTimeMillis()
+        if (lastDismissed == pkg && now - lastDismissedAt < 1_200) return
+        lastDismissed = pkg
+        lastDismissedAt = now
+        Apps.goHome(this)
+        Apps.killBackground(this, pkg)
+        lifecycleScope.launch {
+            delay(600)
+            if (overlay.gatedPackage == pkg && app.store.status() == DayStatus.OPEN) {
+                Apps.killBackground(this@GuardService, pkg)
+            }
+        }
+    }
+
+    private fun homePackages(): Set<String> {
+        if (homeCache.isEmpty() || System.currentTimeMillis() - protectedAt > 60_000L) {
+            homeCache = Apps.homePackages(this)
+        }
+        return homeCache
     }
 
     private fun protectedPackages(bible: String?): Set<String> {
