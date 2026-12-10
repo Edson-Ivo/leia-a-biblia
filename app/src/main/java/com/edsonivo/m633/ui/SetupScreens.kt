@@ -168,14 +168,12 @@ fun OnboardingPermissions(tick: Int, onRequestNotifications: () -> Unit, onBack:
 fun SettingsScreen(
     state: AppState,
     tick: Int,
-    debug: Boolean,
     onBack: () -> Unit,
     onTheme: (ThemeMode) -> Unit,
     onPickBible: () -> Unit,
     onPickBlocked: () -> Unit,
     onMinMinutes: (Int) -> Unit,
     onRequestNotifications: () -> Unit,
-    onSimulate: (Int) -> Unit,
 ) {
     val context = LocalContext.current
     val muted = LocalExtra.current.muted
@@ -215,26 +213,12 @@ fun SettingsScreen(
             }
 
             SectionTitle("Tempo na Bíblia")
-            Muted("O mínimo que o app da Bíblia precisa ficar aberto para o dia valer. Dá para mudar também na tela inicial.", size = 13, align = TextAlign.Start)
+            Muted("O mínimo que o app da Bíblia precisa ficar aberto para o dia valer.", size = 13, align = TextAlign.Start)
             ReadTimeChooser(selected = state.minReadMinutes, onSelect = onMinMinutes, modifier = Modifier.padding(top = 8.dp))
 
             SectionTitle("Permissões")
             PermissionsPanel(tick, onRequestNotifications)
 
-            if (debug) {
-                SectionTitle("Simulação (só na versão de teste)")
-                Muted("Define a sequência como se o último dia lido fosse ontem.", size = 13, align = TextAlign.Start)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 8.dp)) {
-                    listOf(0, 6, 29, 89, 364).forEach { d ->
-                        OutlinedButton(onClick = { onSimulate(d) }) { Text("$d", fontSize = 12.sp) }
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
-                    listOf(729, 1094, 1824).forEach { d ->
-                        OutlinedButton(onClick = { onSimulate(d) }) { Text("$d", fontSize = 12.sp) }
-                    }
-                }
-            }
             Spacer(Modifier.height(16.dp))
             Text("Nada sai deste celular.", fontSize = 12.sp, color = muted)
             Spacer(Modifier.height(32.dp))
@@ -310,7 +294,7 @@ fun OnboardingReadTime(minutes: Int, onChange: (Int) -> Unit, onBack: () -> Unit
         Text("Quanto tempo na Bíblia?", fontSize = 24.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
         Spacer(Modifier.height(8.dp))
         Muted(
-            "Conta o tempo em que o app da Bíblia fica aberto. Você escolhe o mínimo. Dá para aumentar ou diminuir depois, na tela inicial.",
+            "Conta o tempo em que o app da Bíblia fica aberto. Você escolhe o mínimo. Dá para aumentar ou diminuir depois, nos Ajustes.",
             align = TextAlign.Start,
         )
         Spacer(Modifier.height(22.dp))

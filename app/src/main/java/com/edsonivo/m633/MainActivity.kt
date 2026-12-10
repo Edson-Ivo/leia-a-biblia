@@ -245,23 +245,12 @@ private fun Root(tick: Int, pickBibleRequest: Int) {
             SettingsScreen(
                 state = state,
                 tick = tick,
-                debug = BuildConfig.DEBUG,
                 onBack = { screen = Screen.HOME },
                 onTheme = { mode -> store.update { it.copy(theme = mode) } },
                 onPickBible = { draftBible = state.biblePackage; screen = Screen.SETTINGS_BIBLE },
                 onPickBlocked = { draftBlocked = state.blocked.toList(); screen = Screen.SETTINGS_BLOCKED },
                 onMinMinutes = { m -> store.update { it.copy(minReadMinutes = m) } },
                 onRequestNotifications = requestNotifications,
-                onSimulate = { d ->
-                    store.update {
-                        it.copy(
-                            streak = d,
-                            best = maxOf(it.best, d),
-                            lastCompleted = if (d == 0) null else store.today().minusDays(1),
-                        )
-                    }
-                    GuardService.wake()
-                },
             )
         }
         Screen.HOME, Screen.PROGRESS, Screen.ABOUT -> MainTabs(
@@ -348,7 +337,6 @@ private fun MainTabs(screen: Screen, tick: Int, onScreen: (Screen) -> Unit) {
                         onSilence = { silenceOpen = true },
                         onEndSilence = { store.update(DayRules::endSilence); GuardService.wake() },
                         onFixPermissions = { onScreen(Screen.SETTINGS) },
-                        onMinMinutes = { m -> store.update { it.copy(minReadMinutes = m) } },
                     )
                     val message = bank.forTalk(talkShown)
                     Character(
