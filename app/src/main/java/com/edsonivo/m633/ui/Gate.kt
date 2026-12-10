@@ -54,7 +54,7 @@ abstract class GateActions(protected val context: Context) {
 
     fun lastCustom(): Int? = store.state.value.lastCustomMinutes
 
-    /** Grava o dia no instante do segundo Sim, antes de qualquer outro toque. */
+    /** Grava o dia no instante em que o tempo na Bíblia confere, antes de outro toque. */
     fun complete() {
         store.update { DayRules.complete(it, store.today()) }
         GuardService.wake()
@@ -74,7 +74,7 @@ abstract class GateActions(protected val context: Context) {
     abstract fun close()
 }
 
-private enum class Step { ASK, NOT_READ, TRUTH, BLESS, FORGIVE, PRIORITY, SILENCE, MISSING }
+private enum class Step { ASK, NOT_READ, BLESS, PRIORITY, SILENCE, MISSING }
 
 @Composable
 fun GateFlow(actions: GateActions, inApp: Boolean) {
@@ -109,7 +109,12 @@ fun GateFlow(actions: GateActions, inApp: Boolean) {
                     Primary("Sim") {
                         val ms = actions.readMs()
                         readMinutes = ms / 60_000L
-                        step = if (ms >= actions.minMinutes() * 60_000L) Step.TRUTH else Step.NOT_READ
+                        if (ms >= actions.minMinutes() * 60_000L) {
+                            actions.complete()
+                            step = Step.BLESS
+                        } else {
+                            step = Step.NOT_READ
+                        }
                     }
                     Secondary("Não") { step = Step.PRIORITY }
                 }
@@ -128,24 +133,10 @@ fun GateFlow(actions: GateActions, inApp: Boolean) {
                         read()
                     }
                 }
-                Step.TRUTH -> {
-                    Phrase("Você fala a verdade?")
-                    Gap()
-                    Primary("Sim") {
-                        actions.complete()
-                        step = Step.BLESS
-                    }
-                    Secondary("Não") { step = Step.FORGIVE }
-                }
                 Step.BLESS -> {
                     Phrase("Deus abençoe seu dia e que a vontade dEle seja feita!")
                     Gap()
                     Primary("Continuar") { actions.close() }
-                }
-                Step.FORGIVE -> {
-                    Phrase("Saiba que Deus perdoa esse seu pecado e que ainda há tempo de mudar isso, então leia e mude!")
-                    Gap()
-                    Primary("Vou ler agora!") { read() }
                 }
                 Step.PRIORITY -> {
                     Phrase("Priorize a verdade da vida no seu dia, não deixe para depois!")

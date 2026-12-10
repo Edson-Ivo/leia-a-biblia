@@ -73,6 +73,7 @@ import com.edsonivo.m633.ui.GateActions
 import com.edsonivo.m633.ui.GateFlow
 import com.edsonivo.m633.ui.HomeScreen
 import com.edsonivo.m633.ui.OnboardingPermissions
+import com.edsonivo.m633.ui.OnboardingReadTime
 import com.edsonivo.m633.ui.Primary
 import com.edsonivo.m633.ui.ProgressScreen
 import com.edsonivo.m633.ui.SettingsScreen
@@ -126,7 +127,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Screen { WELCOME, PICK_BIBLE, PICK_BLOCKED, PERMISSIONS, HOME, PROGRESS, ABOUT, SETTINGS, SETTINGS_BIBLE, SETTINGS_BLOCKED }
+private enum class Screen { WELCOME, PICK_BIBLE, PICK_BLOCKED, READ_TIME, PERMISSIONS, HOME, PROGRESS, ABOUT, SETTINGS, SETTINGS_BIBLE, SETTINGS_BLOCKED }
 
 @Composable
 private fun Root(tick: Int, pickBibleRequest: Int) {
@@ -136,6 +137,7 @@ private fun Root(tick: Int, pickBibleRequest: Int) {
     var screen by rememberSaveable { mutableStateOf(if (state.onboarded) Screen.HOME else Screen.WELCOME) }
     var draftBible by rememberSaveable { mutableStateOf(state.biblePackage) }
     var draftBlocked by rememberSaveable { mutableStateOf(state.blocked.toList()) }
+    var draftMinutes by rememberSaveable { mutableIntStateOf(state.minReadMinutes) }
 
     LaunchedEffect(pickBibleRequest) {
         if (pickBibleRequest > 0 && state.onboarded) {
@@ -198,7 +200,7 @@ private fun Root(tick: Int, pickBibleRequest: Int) {
                 },
                 onButton = {
                     if (onboarding) {
-                        screen = Screen.PERMISSIONS
+                        screen = Screen.READ_TIME
                     } else {
                         store.update { it.copy(blocked = selectable.toSet()) }
                         screen = Screen.SETTINGS
@@ -207,12 +209,21 @@ private fun Root(tick: Int, pickBibleRequest: Int) {
                 onBack = back,
             )
         }
-        Screen.PERMISSIONS -> {
+        Screen.READ_TIME -> {
             BackHandler { screen = Screen.PICK_BLOCKED }
+            OnboardingReadTime(
+                minutes = draftMinutes,
+                onChange = { draftMinutes = it },
+                onBack = { screen = Screen.PICK_BLOCKED },
+                onContinue = { screen = Screen.PERMISSIONS },
+            )
+        }
+        Screen.PERMISSIONS -> {
+            BackHandler { screen = Screen.READ_TIME }
             OnboardingPermissions(
                 tick = tick,
                 onRequestNotifications = requestNotifications,
-                onBack = { screen = Screen.PICK_BLOCKED },
+                onBack = { screen = Screen.READ_TIME },
                 onDone = {
                     val pkg = draftBible!!
                     store.update {
@@ -221,6 +232,7 @@ private fun Root(tick: Int, pickBibleRequest: Int) {
                             biblePackage = pkg,
                             bibleLabel = Apps.label(activity, pkg),
                             blocked = draftBlocked.filter { p -> p !in protected }.toSet(),
+                            minReadMinutes = draftMinutes.coerceIn(1, 180),
                         )
                     }
                     GuardService.start(activity)
@@ -336,6 +348,7 @@ private fun MainTabs(screen: Screen, tick: Int, onScreen: (Screen) -> Unit) {
                         onSilence = { silenceOpen = true },
                         onEndSilence = { store.update(DayRules::endSilence); GuardService.wake() },
                         onFixPermissions = { onScreen(Screen.SETTINGS) },
+                        onMinMinutes = { m -> store.update { it.copy(minReadMinutes = m) } },
                     )
                     val message = bank.forTalk(talkShown)
                     Character(

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -17,7 +18,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -28,7 +32,12 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -205,13 +214,9 @@ fun SettingsScreen(
                 TextButton(onClick = onPickBlocked) { Text("Editar") }
             }
 
-            SectionTitle("Leitura mínima por dia")
-            Muted("Conferimos o tempo real que o app da Bíblia ficou aberto hoje.", size = 13, align = TextAlign.Start)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 8.dp)) {
-                listOf(1, 3, 5, 10, 15).forEach { m ->
-                    FilterChip(selected = state.minReadMinutes == m, onClick = { onMinMinutes(m) }, label = { Text("$m min", fontSize = 13.sp, maxLines = 1, softWrap = false) })
-                }
-            }
+            SectionTitle("Tempo na Bíblia")
+            Muted("O mínimo que o app da Bíblia precisa ficar aberto para o dia valer. Dá para mudar também na tela inicial.", size = 13, align = TextAlign.Start)
+            ReadTimeChooser(selected = state.minReadMinutes, onSelect = onMinMinutes, modifier = Modifier.padding(top = 8.dp))
 
             SectionTitle("Permissões")
             PermissionsPanel(tick, onRequestNotifications)
@@ -233,6 +238,86 @@ fun SettingsScreen(
             Spacer(Modifier.height(16.dp))
             Text("Nada sai deste celular.", fontSize = 12.sp, color = muted)
             Spacer(Modifier.height(32.dp))
+        }
+    }
+}
+
+val READ_TIME_PRESETS = listOf(1, 3, 5, 10, 15, 30, 60)
+
+/** Escolha do tempo mínimo no app da Bíblia. "Outro" aceita de 1 a 180 minutos. */
+@Composable
+fun ReadTimeChooser(selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+    var customOpen by remember { mutableStateOf(false) }
+    Row(
+        modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        READ_TIME_PRESETS.forEach { minutes ->
+            FilterChip(
+                selected = selected == minutes,
+                onClick = { onSelect(minutes) },
+                label = { Text("$minutes min", fontSize = 13.sp, maxLines = 1, softWrap = false) },
+            )
+        }
+        val custom = selected !in READ_TIME_PRESETS
+        FilterChip(
+            selected = custom,
+            onClick = { customOpen = true },
+            label = { Text(if (custom) "$selected min" else "Outro", fontSize = 13.sp, maxLines = 1, softWrap = false) },
+        )
+    }
+    if (customOpen) {
+        var text by remember { mutableStateOf(if (selected !in READ_TIME_PRESETS) selected.toString() else "") }
+        val minutes = text.toIntOrNull()
+        AlertDialog(
+            onDismissRequest = { customOpen = false },
+            title = { Text("Outro tempo") },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = text,
+                        onValueChange = { text = it.filter(Char::isDigit).take(3) },
+                        label = { Text("Minutos") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Muted("De 1 a 180 minutos.", size = 13, align = TextAlign.Start)
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (minutes != null && minutes in 1..180) {
+                            onSelect(minutes)
+                            customOpen = false
+                        }
+                    },
+                    enabled = minutes != null && minutes in 1..180,
+                ) { Text("Usar") }
+            },
+            dismissButton = { TextButton(onClick = { customOpen = false }) { Text("Cancelar") } },
+        )
+    }
+}
+
+@Composable
+fun OnboardingReadTime(minutes: Int, onChange: (Int) -> Unit, onBack: () -> Unit, onContinue: () -> Unit) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
+        IconButton(onClick = onBack, modifier = Modifier.padding(top = 8.dp)) {
+            Icon(Icons.Filled.ArrowBack, contentDescription = "Voltar")
+        }
+        Text("Quanto tempo na Bíblia?", fontSize = 24.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+        Spacer(Modifier.height(8.dp))
+        Muted(
+            "Conta o tempo em que o app da Bíblia fica aberto. Você escolhe o mínimo. Dá para aumentar ou diminuir depois, na tela inicial.",
+            align = TextAlign.Start,
+        )
+        Spacer(Modifier.height(22.dp))
+        ReadTimeChooser(selected = minutes, onSelect = onChange)
+        Spacer(Modifier.weight(1f))
+        Column(Modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Primary("Continuar", onClick = onContinue)
         }
     }
 }

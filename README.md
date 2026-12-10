@@ -8,7 +8,7 @@ Sem login, sem internet, sem anúncios. Tudo fica no aparelho.
 
 - A pessoa escolhe o app em que lê a Bíblia (por exemplo, YouVersion) e os apps que vão perguntar antes (com ícones e busca). Configurações, telefone, SMS, a tela inicial, o próprio M 6:33 e o app da Bíblia nunca podem ser marcados.
 - Ao abrir um app escolhido num dia ainda não concluído, o M 6:33 fecha esse app e mostra a pergunta por cima: **Você já leu a Bíblia hoje?**
-  - **Sim**: o app confere o tempo real que o app da Bíblia ficou em primeiro plano desde a meia-noite local (`UsageStatsManager`, eventos de atividade). Abaixo do mínimo (5 min por padrão, ajustável em 1, 3, 5, 10 ou 15), a resposta não é aceita e o app da Bíblia abre. Com o tempo atingido vem **Você fala a verdade?**; o segundo Sim conclui o dia.
+  - **Sim**: o app confere o tempo real que o app da Bíblia ficou em primeiro plano desde a meia-noite local (`UsageStatsManager`, eventos de atividade). Abaixo do mínimo escolhido, a resposta não é aceita e o app da Bíblia abre. Com o tempo atingido, o dia fica concluído. O mínimo começa em 5 min e se escolhe na configuração inicial, na tela inicial e nos Ajustes (1, 3, 5, 10, 15, 30, 60 min, ou outro valor de 1 a 180).
   - **Não**: “Vou ler agora!” ou **Silenciar** (último valor customizado, 5, 10, 30 min ou horas e minutos). Nenhuma opção passa da meia-noite local.
 - Tudo recomeça às 00:00 do fuso do aparelho.
 - A árvore cresce com a sequência: Semente, Broto (dia 7), Muda, Arvoreta, Botões, Florada, Primeiros frutos, Frutífera, Frondosa (1 ano), Copa dourada, Lamparinas, Aurora e Árvore Iluminada (5 anos, 1825 dias). Um dia sem leitura volta à semente; a melhor sequência fica guardada. Marcos em uma semana, um mês, um semestre, um ano, cinco e dez anos.

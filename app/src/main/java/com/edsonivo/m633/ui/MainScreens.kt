@@ -61,6 +61,7 @@ fun HomeScreen(
     onSilence: () -> Unit,
     onEndSilence: () -> Unit,
     onFixPermissions: () -> Unit,
+    onMinMinutes: (Int) -> Unit,
 ) {
     val muted = LocalExtra.current.muted
     val growth = Tree.growthFor(streak)
@@ -72,7 +73,7 @@ fun HomeScreen(
         Muted("Você está na fase", size = 15)
         Text(growth.stage.name, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
         Spacer(Modifier.height(6.dp))
-        TreeImage(streak = streak, shownStage = shownStage, size = 184.dp)
+        TreeImage(streak = streak, shownStage = shownStage, size = 148.dp)
         Spacer(Modifier.height(10.dp))
         val v = verse.verses.first()
         Text(
@@ -89,7 +90,10 @@ fun HomeScreen(
             "Sequência: ${days(streak)}  ·  Melhor: ${days(state.best)}",
             fontSize = 15.sp, fontWeight = FontWeight.Medium,
         )
-        Spacer(Modifier.height(22.dp))
+        Spacer(Modifier.height(14.dp))
+        Muted("Mínimo na Bíblia", size = 13)
+        ReadTimeChooser(selected = state.minReadMinutes, onSelect = onMinMinutes, modifier = Modifier.padding(top = 4.dp))
+        Spacer(Modifier.height(14.dp))
         Primary("Ler a Palavra", onClick = onRead)
         Spacer(Modifier.height(6.dp))
         when (status) {
@@ -205,7 +209,7 @@ fun AboutScreen(version: String) {
         )
         AboutBlock(
             "A leitura é conferida",
-            "Quando você diz que já leu, o app confere o tempo real que o app da Bíblia escolhido ficou aberto hoje, pelo acesso de uso do Android. Sem esse tempo, a resposta não é aceita e o app da Bíblia abre.",
+            "Quando você diz que já leu, o app confere o tempo real que o app da Bíblia escolhido ficou aberto hoje. Sem o mínimo que você escolheu, a resposta não é aceita e o app da Bíblia abre. Esse mínimo se escolhe na configuração e pode mudar na tela inicial.",
         )
         AboutBlock(
             "Silenciar",
