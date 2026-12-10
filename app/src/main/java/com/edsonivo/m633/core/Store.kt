@@ -54,6 +54,8 @@ class Store(context: Context) {
             .putInt("lastSeenStage", s.lastSeenStage)
             .putInt("talkIndex", s.talkIndex)
             .putInt("pendingCelebration", s.pendingCelebration)
+            .putString("sheepDay", s.sheepDay?.toString())
+            .putInt("sheepPick", s.sheepPick)
             .commit()
         _state.value = s
     }
@@ -75,5 +77,7 @@ class Store(context: Context) {
         lastSeenStage = prefs.getInt("lastSeenStage", 0),
         talkIndex = prefs.getInt("talkIndex", 0),
         pendingCelebration = prefs.getInt("pendingCelebration", 0),
+        sheepDay = prefs.getString("sheepDay", null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+        sheepPick = prefs.getInt("sheepPick", 0),
     )
 }

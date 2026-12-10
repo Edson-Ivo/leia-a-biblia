@@ -12,6 +12,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -309,15 +311,33 @@ private fun MainTabs(screen: Screen, tick: Int, onScreen: (Screen) -> Unit) {
 
     Column(Modifier.fillMaxSize()) {
         Row(
-            Modifier.fillMaxWidth().padding(start = 24.dp, end = 8.dp, top = 6.dp),
+            Modifier
+                .fillMaxWidth()
+                .padding(start = 24.dp, end = 8.dp, top = 6.dp)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    enabled = bubbleOpen,
+                    onClick = { bubbleOpen = false },
+                ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text("M 6:33", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            IconButton(onClick = { onScreen(Screen.SETTINGS) }) { Icon(Icons.Filled.Settings, contentDescription = "Ajustes") }
+            IconButton(onClick = { bubbleOpen = false; onScreen(Screen.SETTINGS) }) { Icon(Icons.Filled.Settings, contentDescription = "Ajustes") }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (screen) {
                 Screen.HOME -> {
+                    LaunchedEffect(today, gateOpen, silenceOpen, state.pendingCelebration) {
+                        if (gateOpen || silenceOpen || Milestones.byDays(state.pendingCelebration) != null) return@LaunchedEffect
+                        if (store.state.value.sheepDay == today) return@LaunchedEffect
+                        val count = bank.interleaved.size
+                        if (count == 0) return@LaunchedEffect
+                        val pick = kotlin.random.Random.nextInt(count)
+                        talkShown = pick
+                        store.update { it.copy(sheepDay = today, sheepPick = pick) }
+                        bubbleOpen = true
+                    }
                     HomeScreen(
                         state = fresh,
                         status = status,
@@ -337,6 +357,17 @@ private fun MainTabs(screen: Screen, tick: Int, onScreen: (Screen) -> Unit) {
                         onEndSilence = { store.update(DayRules::endSilence); GuardService.wake() },
                         onFixPermissions = { onScreen(Screen.SETTINGS) },
                     )
+                    if (bubbleOpen) {
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                    onClick = { bubbleOpen = false },
+                                ),
+                        )
+                    }
                     val message = bank.forTalk(talkShown)
                     Character(
                         status = status,

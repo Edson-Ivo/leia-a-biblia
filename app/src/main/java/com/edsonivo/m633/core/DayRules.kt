@@ -24,6 +24,9 @@ data class AppState(
     val lastSeenStage: Int = 0,
     val talkIndex: Int = 0,
     val pendingCelebration: Int = 0,
+    /** Dia em que a ovelha já trouxe a mensagem sozinha. */
+    val sheepDay: LocalDate? = null,
+    val sheepPick: Int = 0,
 )
 
 data class SilenceChoice(val minutes: Int?, val kind: Kind) {

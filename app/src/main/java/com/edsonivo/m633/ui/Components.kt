@@ -1,6 +1,7 @@
 package com.edsonivo.m633.ui
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -16,6 +17,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +32,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.Button
@@ -255,9 +258,22 @@ fun Character(
         DayStatus.SILENT -> R.drawable.personagem_desconfiado
         DayStatus.OPEN -> R.drawable.personagem_normal
     }
+    var heldMessage by remember { mutableStateOf(message) }
+    var heldLabel by remember { mutableStateOf(themeLabel) }
+    if (open && message != null && (heldMessage != message || heldLabel != themeLabel)) {
+        heldMessage = message
+        heldLabel = themeLabel
+    }
+    val vanish = TransformOrigin(0.22f, 1f)
     Column(modifier, horizontalAlignment = Alignment.Start) {
-        if (open && message != null) {
-            Bubble(message, themeLabel, onCloseBubble)
+        AnimatedVisibility(
+            visible = open && heldMessage != null,
+            enter = fadeIn(tween(320, easing = FastOutSlowInEasing)) +
+                scaleIn(tween(320, easing = FastOutSlowInEasing), initialScale = 0.72f, transformOrigin = vanish),
+            exit = fadeOut(tween(480, easing = FastOutSlowInEasing)) +
+                scaleOut(tween(480, easing = FastOutSlowInEasing), targetScale = 0.12f, transformOrigin = vanish),
+        ) {
+            heldMessage?.let { Bubble(it, heldLabel, onCloseBubble) }
         }
         Image(
             painter = painterResource(image),
@@ -274,22 +290,33 @@ fun Character(
 @Composable
 private fun Bubble(message: Message, themeLabel: String, onClose: () -> Unit) {
     val muted = LocalExtra.current.muted
-    Column(horizontalAlignment = Alignment.Start) {
-        Column(
+    val plate = MaterialTheme.colorScheme.surfaceContainerHighest
+    Column(
+        Modifier.clickable(
+            interactionSource = remember { MutableInteractionSource() },
+            indication = null,
+            onClick = {},
+        ),
+        horizontalAlignment = Alignment.Start,
+    ) {
+        Box(
             Modifier
                 .widthIn(max = 300.dp)
                 .clip(RoundedCornerShape(18.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                .clickable(onClick = onClose)
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .background(plate),
         ) {
-            Text(themeLabel.uppercase(), color = MaterialTheme.colorScheme.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-            Spacer(Modifier.height(6.dp))
-            Text(message.text, fontSize = 15.sp, lineHeight = 20.sp, color = MaterialTheme.colorScheme.onSurface)
-            message.verses.forEach { v ->
-                Spacer(Modifier.height(8.dp))
-                Text("“${v.text}”", fontSize = 13.sp, lineHeight = 18.sp, fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(v.ref, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = muted)
+            Column(Modifier.padding(start = 16.dp, end = 40.dp, top = 12.dp, bottom = 14.dp)) {
+                Text(themeLabel.uppercase(), color = MaterialTheme.colorScheme.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                Spacer(Modifier.height(6.dp))
+                Text(message.text, fontSize = 15.sp, lineHeight = 20.sp, color = MaterialTheme.colorScheme.onSurface)
+                message.verses.forEach { v ->
+                    Spacer(Modifier.height(8.dp))
+                    Text("“${v.text}”", fontSize = 13.sp, lineHeight = 18.sp, fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(v.ref, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = muted)
+                }
+            }
+            IconButton(onClick = onClose, modifier = Modifier.align(Alignment.TopEnd).size(40.dp)) {
+                Icon(Icons.Filled.Close, contentDescription = "Fechar", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
             }
         }
         Box(
@@ -297,7 +324,7 @@ private fun Bubble(message: Message, themeLabel: String, onClose: () -> Unit) {
                 .padding(start = 30.dp)
                 .size(width = 16.dp, height = 10.dp)
                 .graphicsLayer { rotationZ = 45f; translationY = -6.dp.toPx() }
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                .background(plate),
         )
     }
 }

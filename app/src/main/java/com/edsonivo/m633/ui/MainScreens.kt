@@ -216,6 +216,10 @@ fun AboutScreen(version: String) {
             "Cada dia lido faz a árvore crescer, da semente até a Árvore Iluminada, com cinco anos de sequência. Um dia sem leitura volta à semente. A melhor sequência fica guardada.",
         )
         AboutBlock(
+            "A ovelha",
+            "Na primeira vez que o app abre no dia, ela traz uma mensagem sorteada. Toque nela para ouvir outra. O balão fecha no X ou ao tocar fora, e some aos poucos.",
+        )
+        AboutBlock(
             "Privacidade",
             "Sem conta, sem internet, sem anúncios. A lista de apps, as escolhas e a sequência ficam só neste celular.",
         )
