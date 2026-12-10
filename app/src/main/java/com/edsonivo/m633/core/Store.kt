@@ -56,6 +56,8 @@ class Store(context: Context) {
             .putInt("pendingCelebration", s.pendingCelebration)
             .putString("sheepDay", s.sheepDay?.toString())
             .putInt("sheepPick", s.sheepPick)
+            .putFloat("sheepX", s.sheepX)
+            .putFloat("sheepY", s.sheepY)
             .commit()
         _state.value = s
     }
@@ -79,5 +81,7 @@ class Store(context: Context) {
         pendingCelebration = prefs.getInt("pendingCelebration", 0),
         sheepDay = prefs.getString("sheepDay", null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
         sheepPick = prefs.getInt("sheepPick", 0),
+        sheepX = prefs.getFloat("sheepX", 0f).coerceIn(0f, 1f),
+        sheepY = prefs.getFloat("sheepY", 1f).coerceIn(0f, 1f),
     )
 }

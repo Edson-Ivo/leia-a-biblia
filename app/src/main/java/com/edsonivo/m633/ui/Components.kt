@@ -17,12 +17,16 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -45,17 +49,24 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -70,6 +81,7 @@ import com.edsonivo.m633.core.Message
 import com.edsonivo.m633.core.SilenceChoice
 import com.edsonivo.m633.core.Tree
 import com.edsonivo.m633.ui.theme.LocalExtra
+import kotlin.math.roundToInt
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -236,16 +248,80 @@ fun NextSilhouette(stageIndex: Int, size: Dp) {
     }
 }
 
-/** O cordeiro que flutua. Ao toque, fala uma mensagem com os versículos que a sustentam. */
+private val SHEEP = 72.dp
+
+/**
+ * A ovelha solta na área do Início. `x` e `y` vão de 0 a 1:
+ * 0 e 1 é o canto de baixo à esquerda. Um toque curto abre a mensagem; um arrasto muda o lugar.
+ */
 @Composable
-fun Character(
+fun SheepSpot(
     status: DayStatus,
     message: Message?,
     themeLabel: String,
     open: Boolean,
+    x: Float,
+    y: Float,
+    onPlace: (Float, Float) -> Unit,
     onTap: () -> Unit,
     onCloseBubble: () -> Unit,
-    modifier: Modifier = Modifier,
+) {
+    val px = remember { mutableFloatStateOf(x.coerceIn(0f, 1f)) }
+    val py = remember { mutableFloatStateOf(y.coerceIn(0f, 1f)) }
+    val spanXState = remember { mutableFloatStateOf(1f) }
+    val spanYState = remember { mutableFloatStateOf(1f) }
+    val place = rememberUpdatedState(onPlace)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val density = LocalDensity.current
+        val insetX = 14.dp
+        val insetY = 6.dp
+        spanXState.floatValue = with(density) { (maxWidth - SHEEP - insetX * 2).toPx() }.coerceAtLeast(1f)
+        spanYState.floatValue = with(density) { (maxHeight - SHEEP - insetY * 2).toPx() }.coerceAtLeast(1f)
+        val sheepX = with(density) { insetX.toPx() } + px.floatValue * spanXState.floatValue
+        val sheepY = with(density) { insetY.toPx() } + py.floatValue * spanYState.floatValue
+        val bubbleToLeft = px.floatValue > 0.55f
+        Layout(
+            modifier = Modifier.fillMaxSize(),
+            content = {
+                Character(
+                    status = status,
+                    message = message,
+                    themeLabel = themeLabel,
+                    open = open,
+                    bubbleToLeft = bubbleToLeft,
+                    onTap = onTap,
+                    onCloseBubble = onCloseBubble,
+                    onDrag = { delta ->
+                        px.floatValue = (px.floatValue + delta.x / spanXState.floatValue).coerceIn(0f, 1f)
+                        py.floatValue = (py.floatValue + delta.y / spanYState.floatValue).coerceIn(0f, 1f)
+                    },
+                    onDragEnd = { place.value(px.floatValue, py.floatValue) },
+                )
+            },
+        ) { measurables, constraints ->
+            val placeable = measurables[0].measure(constraints.copy(minWidth = 0, minHeight = 0))
+            layout(constraints.maxWidth, constraints.maxHeight) {
+                val sheepPx = SHEEP.roundToPx()
+                val left = if (bubbleToLeft) sheepX.roundToInt() + sheepPx - placeable.width else sheepX.roundToInt()
+                val top = sheepY.roundToInt() - (placeable.height - sheepPx)
+                placeable.place(left, top)
+            }
+        }
+    }
+}
+
+/** O cordeiro que flutua. Ao toque, fala uma mensagem com os versículos que a sustentam. */
+@Composable
+private fun Character(
+    status: DayStatus,
+    message: Message?,
+    themeLabel: String,
+    open: Boolean,
+    bubbleToLeft: Boolean,
+    onTap: () -> Unit,
+    onCloseBubble: () -> Unit,
+    onDrag: (Offset) -> Unit,
+    onDragEnd: () -> Unit,
 ) {
     val float = rememberInfiniteTransition(label = "float")
     val dy by float.animateFloat(
@@ -264,8 +340,11 @@ fun Character(
         heldMessage = message
         heldLabel = themeLabel
     }
-    val vanish = TransformOrigin(0.22f, 1f)
-    Column(modifier, horizontalAlignment = Alignment.Start) {
+    val vanish = TransformOrigin(if (bubbleToLeft) 0.78f else 0.22f, 1f)
+    val tap = rememberUpdatedState(onTap)
+    val drag = rememberUpdatedState(onDrag)
+    val dragEnd = rememberUpdatedState(onDragEnd)
+    Column(horizontalAlignment = if (bubbleToLeft) Alignment.End else Alignment.Start) {
         AnimatedVisibility(
             visible = open && heldMessage != null,
             enter = fadeIn(tween(320, easing = FastOutSlowInEasing)) +
@@ -273,22 +352,46 @@ fun Character(
             exit = fadeOut(tween(480, easing = FastOutSlowInEasing)) +
                 scaleOut(tween(480, easing = FastOutSlowInEasing), targetScale = 0.12f, transformOrigin = vanish),
         ) {
-            heldMessage?.let { Bubble(it, heldLabel, onCloseBubble) }
+            heldMessage?.let { Bubble(it, heldLabel, bubbleToLeft, onCloseBubble) }
         }
         Image(
             painter = painterResource(image),
-            contentDescription = "Personagem. Toque para ouvir uma mensagem.",
+            contentDescription = "Ovelha. Toque para ouvir uma mensagem. Arraste para mover.",
             modifier = Modifier
-                .size(72.dp)
+                .size(SHEEP)
                 .graphicsLayer { translationY = dy * density }
                 .clip(CircleShape)
-                .clickable(onClick = onTap),
+                .pointerInput(Unit) {
+                    val slop = viewConfiguration.touchSlop
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        var dragging = false
+                        var total = 0f
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) {
+                                if (dragging) dragEnd.value() else tap.value()
+                                break
+                            }
+                            val delta = change.positionChange()
+                            if (delta != Offset.Zero) {
+                                total += delta.getDistance()
+                                if (!dragging && total > slop) dragging = true
+                                if (dragging) {
+                                    change.consume()
+                                    drag.value(delta)
+                                }
+                            }
+                        }
+                    }
+                },
         )
     }
 }
 
 @Composable
-private fun Bubble(message: Message, themeLabel: String, onClose: () -> Unit) {
+private fun Bubble(message: Message, themeLabel: String, tailAtEnd: Boolean, onClose: () -> Unit) {
     val muted = LocalExtra.current.muted
     val plate = MaterialTheme.colorScheme.surfaceContainerHighest
     Column(
@@ -321,7 +424,7 @@ private fun Bubble(message: Message, themeLabel: String, onClose: () -> Unit) {
         }
         Box(
             Modifier
-                .padding(start = 30.dp)
+                .padding(start = if (tailAtEnd) 0.dp else 30.dp, end = if (tailAtEnd) 30.dp else 0.dp)
                 .size(width = 16.dp, height = 10.dp)
                 .graphicsLayer { rotationZ = 45f; translationY = -6.dp.toPx() }
                 .background(plate),

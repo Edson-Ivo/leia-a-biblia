@@ -27,6 +27,9 @@ data class AppState(
     /** Dia em que a ovelha já trouxe a mensagem sozinha. */
     val sheepDay: LocalDate? = null,
     val sheepPick: Int = 0,
+    /** Lugar da ovelha na tela, de 0 a 1. 0 e 1 é o canto de baixo à esquerda. */
+    val sheepX: Float = 0f,
+    val sheepY: Float = 1f,
 )
 
 data class SilenceChoice(val minutes: Int?, val kind: Kind) {

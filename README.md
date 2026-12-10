@@ -12,7 +12,7 @@ Sem login, sem internet, sem anúncios. Tudo fica no aparelho.
   - **Não**: “Vou ler agora!” ou **Silenciar** (último valor customizado, 5, 10, 30 min ou horas e minutos). Nenhuma opção passa da meia-noite local.
 - Tudo recomeça às 00:00 do fuso do aparelho.
 - A árvore cresce com a sequência: Semente, Broto (dia 7), Muda, Arvoreta, Botões, Florada, Primeiros frutos, Frutífera, Frondosa (1 ano), Copa dourada, Lamparinas, Aurora e Árvore Iluminada (5 anos, 1825 dias). Um dia sem leitura volta à semente; a melhor sequência fica guardada. Marcos em uma semana, um mês, um semestre, um ano, cinco e dez anos.
-- Um cordeiro flutua no Início. Na primeira abertura de cada dia ele traz uma mensagem sorteada. Ao toque, fala outra de 123 mensagens sobre ler a Bíblia, orar, ir à igreja e comunhão e correção, cada uma com os versículos que a sustentam (`app/src/main/assets/mensagens.json`). O balão fecha no botão, ou ao tocar fora, com uma animação de sumiço.
+- Um cordeiro flutua no Início e pode ser arrastado para outro lugar da tela. Na primeira abertura de cada dia ele traz uma mensagem sorteada. Ao toque, fala outra de 123 mensagens sobre ler a Bíblia, orar, ir à igreja e comunhão e correção, cada uma com os versículos que a sustentam (`app/src/main/assets/mensagens.json`). O balão fecha no botão, ou ao tocar fora, com uma animação de sumiço.
 - Tema claro ou escuro seguindo o sistema, com opção manual nos Ajustes.
 
 ## Permissões

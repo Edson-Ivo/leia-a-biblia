@@ -69,7 +69,7 @@ import com.edsonivo.m633.system.Permissions
 import com.edsonivo.m633.system.Usage
 import com.edsonivo.m633.ui.AboutScreen
 import com.edsonivo.m633.ui.AppPickerScreen
-import com.edsonivo.m633.ui.Character
+import com.edsonivo.m633.ui.SheepSpot
 import com.edsonivo.m633.ui.GateActions
 import com.edsonivo.m633.ui.GateFlow
 import com.edsonivo.m633.ui.HomeScreen
@@ -369,18 +369,20 @@ private fun MainTabs(screen: Screen, tick: Int, onScreen: (Screen) -> Unit) {
                         )
                     }
                     val message = bank.forTalk(talkShown)
-                    Character(
+                    SheepSpot(
                         status = status,
                         message = message,
                         themeLabel = bank.themeLabel(message.theme),
                         open = bubbleOpen,
+                        x = state.sheepX,
+                        y = state.sheepY,
+                        onPlace = { nx, ny -> store.update { it.copy(sheepX = nx, sheepY = ny) } },
                         onTap = {
                             talkShown = store.state.value.talkIndex
                             store.update { it.copy(talkIndex = it.talkIndex + 1) }
                             bubbleOpen = true
                         },
                         onCloseBubble = { bubbleOpen = false },
-                        modifier = Modifier.align(Alignment.BottomStart).padding(start = 14.dp, end = 60.dp, bottom = 6.dp),
                     )
                 }
                 Screen.PROGRESS -> ProgressScreen(fresh, streak, shown)

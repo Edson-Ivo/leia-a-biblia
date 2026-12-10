@@ -217,7 +217,7 @@ fun AboutScreen(version: String) {
         )
         AboutBlock(
             "A ovelha",
-            "Na primeira vez que o app abre no dia, ela traz uma mensagem sorteada. Toque nela para ouvir outra. O balão fecha no X ou ao tocar fora, e some aos poucos.",
+            "Na primeira vez que o app abre no dia, ela traz uma mensagem sorteada. Toque nela para ouvir outra, ou arraste para mudar o lugar. O balão fecha no X ou ao tocar fora, e some aos poucos.",
         )
         AboutBlock(
             "Privacidade",
