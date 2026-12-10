@@ -1,18 +1,28 @@
 package com.edsonivo.m633.core
 
+import android.app.backup.BackupManager
 import android.content.Context
 import android.content.SharedPreferences
+import com.edsonivo.m633.system.Permissions
+import com.edsonivo.m633.system.Usage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
-/** Tudo fica neste aparelho, no armazenamento privado do app. */
-class Store(context: Context) {
+/** Preferências neste aparelho. A meta, a sequência e o tempo na Bíblia também entram no backup do Android. */
+class Store(private val context: Context) {
     private val prefs: SharedPreferences =
         context.getSharedPreferences("m633", Context.MODE_PRIVATE)
+
+    /** Só a meta, a sequência e o tempo na Bíblia. É o arquivo que o backup do Android leva. */
+    private val progress: SharedPreferences =
+        context.getSharedPreferences("m633-progress", Context.MODE_PRIVATE)
+
+    private var lastBibleNote = 0L
 
     private val _state = MutableStateFlow(read())
     val state: StateFlow<AppState> = _state.asStateFlow()
@@ -24,8 +34,8 @@ class Store(context: Context) {
     /** Lê de novo a data local e aplica as regras do dia antes de devolver. */
     @Synchronized
     fun fresh(): AppState {
-        val reconciled = DayRules.reconcile(_state.value, today())
-        if (reconciled != _state.value) write(reconciled)
+        val next = absorb(DayRules.reconcile(_state.value, today()))
+        if (next != _state.value) write(next)
         return _state.value
     }
 
@@ -33,7 +43,7 @@ class Store(context: Context) {
 
     @Synchronized
     fun update(block: (AppState) -> AppState) {
-        val base = DayRules.reconcile(_state.value, today())
+        val base = absorb(DayRules.reconcile(_state.value, today()))
         write(block(base))
     }
 
@@ -58,8 +68,56 @@ class Store(context: Context) {
             .putInt("sheepPick", s.sheepPick)
             .putFloat("sheepX", s.sheepX)
             .putFloat("sheepY", s.sheepY)
+            .putLong("bibleMinutes", s.bibleMinutes)
+            .putString("bibleMinutesDay", s.bibleMinutesDay?.toString())
+            .putInt("bibleMinutesToday", s.bibleMinutesToday)
             .commit()
+        val before = readProgress(progress)
+        writeProgress(s)
         _state.value = s
+        if (progressChanged(before, s)) runCatching { BackupManager(context).dataChanged() }
+    }
+
+    /** Soma o tempo no app da Bíblia, inclusive dias recentes em que o M 6:33 não foi aberto. */
+    private fun absorb(state: AppState): AppState {
+        val pkg = state.biblePackage ?: return state
+        if (!Permissions.hasUsage(context)) return state
+        val today = today()
+        val nowMs = System.currentTimeMillis()
+        if (nowMs - lastBibleNote < 60_000L && state.bibleMinutesDay == today) return state
+        lastBibleNote = nowMs
+        val from = state.bibleMinutesDay?.let { start ->
+            if (ChronoUnit.DAYS.between(start, today) > 14) today else start
+        } ?: today.minusDays(14)
+        var next = state
+        var day = from
+        while (!day.isAfter(today)) {
+            val ms = Usage.foregroundOnDay(context, pkg, day, zone())
+            if (ms == null) {
+                if (day == today) return state
+            } else {
+                next = DayRules.foldBibleMinutes(next, day, (ms / 60_000L).toInt())
+            }
+            day = day.plusDays(1)
+        }
+        lastBibleNote = nowMs
+        return next
+    }
+
+    private fun progressChanged(before: AppState, now: AppState): Boolean =
+        before.streak != now.streak || before.best != now.best || before.lastCompleted != now.lastCompleted ||
+            before.bibleMinutes != now.bibleMinutes || before.bibleMinutesDay != now.bibleMinutesDay ||
+            before.bibleMinutesToday != now.bibleMinutesToday
+
+    private fun writeProgress(s: AppState) {
+        progress.edit()
+            .putInt("streak", s.streak)
+            .putInt("best", s.best)
+            .putString("lastCompleted", s.lastCompleted?.toString())
+            .putLong("bibleMinutes", s.bibleMinutes)
+            .putString("bibleMinutesDay", s.bibleMinutesDay?.toString())
+            .putInt("bibleMinutesToday", s.bibleMinutesToday)
+            .commit()
     }
 
     private fun read(): AppState = AppState(
@@ -83,5 +141,17 @@ class Store(context: Context) {
         sheepPick = prefs.getInt("sheepPick", 0),
         sheepX = prefs.getFloat("sheepX", 0f).coerceIn(0f, 1f),
         sheepY = prefs.getFloat("sheepY", 1f).coerceIn(0f, 1f),
+        bibleMinutes = prefs.getLong("bibleMinutes", 0),
+        bibleMinutesDay = prefs.getString("bibleMinutesDay", null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+        bibleMinutesToday = prefs.getInt("bibleMinutesToday", 0),
+    ).let { DayRules.keepProgress(it, readProgress(progress)) }
+
+    private fun readProgress(source: SharedPreferences): AppState = AppState(
+        streak = source.getInt("streak", 0),
+        best = source.getInt("best", 0),
+        lastCompleted = source.getString("lastCompleted", null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+        bibleMinutes = source.getLong("bibleMinutes", 0),
+        bibleMinutesDay = source.getString("bibleMinutesDay", null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+        bibleMinutesToday = source.getInt("bibleMinutesToday", 0),
     )
 }

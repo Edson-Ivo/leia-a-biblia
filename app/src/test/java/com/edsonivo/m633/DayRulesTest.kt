@@ -102,6 +102,33 @@ class DayRulesTest {
     }
 
     @Test
+    fun bibleMinutesAddTheNewPartOfTheSameDayAndALaterDay() {
+        val first = DayRules.foldBibleMinutes(AppState(), day1, 5)
+        assertEquals(5, first.bibleMinutes)
+        val more = DayRules.foldBibleMinutes(first, day1, 8)
+        assertEquals(8, more.bibleMinutes)
+        val again = DayRules.foldBibleMinutes(more, day1, 6)
+        assertEquals(8, again.bibleMinutes)
+        val next = DayRules.foldBibleMinutes(again, day1.plusDays(1), 4)
+        assertEquals(12, next.bibleMinutes)
+        assertEquals(day1.plusDays(1), next.bibleMinutesDay)
+    }
+
+    @Test
+    fun keepProgressTakesTheFurtherStreakAndTheHigherMilestone() {
+        val local = AppState(streak = 2, best = 2, lastCompleted = day1, bibleMinutes = 10)
+        val saved = AppState(streak = 9, best = 9, lastCompleted = day1.plusDays(8), bibleMinutes = 40, bibleMinutesDay = day1, bibleMinutesToday = 3)
+        val kept = DayRules.keepProgress(local, saved)
+        assertEquals(9, kept.streak)
+        assertEquals(9, kept.best)
+        assertEquals(day1.plusDays(8), kept.lastCompleted)
+        assertEquals(40, kept.bibleMinutes)
+        val newer = DayRules.keepProgress(kept.copy(streak = 10, best = 10, lastCompleted = day1.plusDays(9)), saved)
+        assertEquals(10, newer.streak)
+        assertEquals(10, newer.best)
+    }
+
+    @Test
     fun messageBankHasFourThemesWithVerses() {
         val file = listOf("src/main/assets/mensagens.json", "app/src/main/assets/mensagens.json").map(::File).first { it.exists() }
         val bank = MessageBank.parse(file.readText())

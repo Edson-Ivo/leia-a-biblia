@@ -220,7 +220,7 @@ fun SettingsScreen(
             PermissionsPanel(tick, onRequestNotifications)
 
             Spacer(Modifier.height(16.dp))
-            Text("Nada sai deste celular.", fontSize = 12.sp, color = muted)
+            Text("A lista de apps fica só neste celular. A sequência, a melhor meta e o tempo na Bíblia podem voltar pelo backup do Android.", fontSize = 12.sp, color = muted)
             Spacer(Modifier.height(32.dp))
         }
     }

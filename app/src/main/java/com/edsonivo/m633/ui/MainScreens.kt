@@ -45,6 +45,13 @@ private val DATE = DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM", Locale("pt",
 
 fun days(n: Int) = if (n == 1) "1 dia" else "$n dias"
 
+private fun spent(minutes: Long): String {
+    if (minutes < 60) return "$minutes min"
+    val hours = minutes / 60
+    val rest = minutes % 60
+    return if (rest == 0L) "$hours h" else "$hours h $rest min"
+}
+
 @Composable
 fun HomeScreen(
     state: AppState,
@@ -161,7 +168,9 @@ fun ProgressScreen(state: AppState, streak: Int, shownStage: Int) {
                 Text("Melhor sequência", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             }
         }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(18.dp))
+        Muted("Tempo na Bíblia: ${spent(state.bibleMinutes)}", size = 13)
+        Spacer(Modifier.height(18.dp))
         Muted("Marcos", size = 13)
         Spacer(Modifier.height(8.dp))
         Milestones.ALL.chunked(3).forEach { row ->
@@ -221,7 +230,7 @@ fun AboutScreen(version: String) {
         )
         AboutBlock(
             "Privacidade",
-            "Sem conta, sem internet, sem anúncios. A lista de apps, as escolhas e a sequência ficam só neste celular.",
+            "Sem conta no M 6:33, sem internet própria, sem anúncios. A lista de apps fica só neste celular. A sequência, a melhor meta e o tempo na Bíblia entram no backup do Android, para voltarem se o app for reinstalado. Atualizar o app não apaga nada.",
         )
         AboutBlock(
             "Limites",

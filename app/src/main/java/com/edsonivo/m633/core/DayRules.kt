@@ -30,6 +30,10 @@ data class AppState(
     /** Lugar da ovelha na tela, de 0 a 1. 0 e 1 é o canto de baixo à esquerda. */
     val sheepX: Float = 0f,
     val sheepY: Float = 1f,
+    /** Minutos já somados no app da Bíblia, ao longo dos dias. */
+    val bibleMinutes: Long = 0,
+    val bibleMinutesDay: LocalDate? = null,
+    val bibleMinutesToday: Int = 0,
 )
 
 data class SilenceChoice(val minutes: Int?, val kind: Kind) {
@@ -123,6 +127,54 @@ object DayRules {
     }
 
     fun endSilence(state: AppState): AppState = state.copy(silenceUntil = null, silenceDate = null)
+
+    /**
+     * Soma o tempo de um dia no total, sem contar duas vezes o que já entrou.
+     * Um dia anterior ao último somado é ignorado.
+     */
+    fun foldBibleMinutes(state: AppState, day: LocalDate, minutesThatDay: Int): AppState {
+        val minutes = minutesThatDay.coerceAtLeast(0)
+        val recorded = state.bibleMinutesDay
+        if (recorded == null || day > recorded) {
+            return state.copy(
+                bibleMinutes = state.bibleMinutes + minutes,
+                bibleMinutesDay = day,
+                bibleMinutesToday = minutes,
+            )
+        }
+        if (day < recorded) return state
+        val delta = (minutes - state.bibleMinutesToday).coerceAtLeast(0)
+        if (delta == 0) return state
+        return state.copy(bibleMinutes = state.bibleMinutes + delta, bibleMinutesToday = minutes)
+    }
+
+    /** Fica com a sequência, a melhor meta e o tempo mais adiantados entre o aparelho e o backup. */
+    fun keepProgress(local: AppState, saved: AppState): AppState {
+        val last = listOfNotNull(local.lastCompleted, saved.lastCompleted).maxOrNull()
+        val savedDay = saved.bibleMinutesDay
+        val localDay = local.bibleMinutesDay
+        val timeDay = listOfNotNull(localDay, savedDay).maxOrNull()
+        val timeToday = when {
+            savedDay == null -> local.bibleMinutesToday
+            localDay == null || savedDay > localDay -> saved.bibleMinutesToday
+            savedDay < localDay -> local.bibleMinutesToday
+            else -> maxOf(local.bibleMinutesToday, saved.bibleMinutesToday)
+        }
+        val streak = when {
+            saved.lastCompleted == null -> local.streak
+            local.lastCompleted == null || saved.lastCompleted > local.lastCompleted -> saved.streak
+            saved.lastCompleted < local.lastCompleted -> local.streak
+            else -> maxOf(local.streak, saved.streak)
+        }
+        return local.copy(
+            streak = streak,
+            best = maxOf(local.best, saved.best),
+            lastCompleted = last,
+            bibleMinutes = maxOf(local.bibleMinutes, saved.bibleMinutes),
+            bibleMinutesDay = timeDay,
+            bibleMinutesToday = timeToday,
+        )
+    }
 
     fun formatMinutes(total: Int): String {
         val h = total / 60

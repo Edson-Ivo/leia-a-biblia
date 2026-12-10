@@ -17,10 +17,25 @@ object Usage {
      * Conta pelos eventos de atividade, para não depender dos baldes diários do sistema,
      * que não começam na meia-noite local.
      */
-    fun foregroundTodayMs(context: Context, pkg: String, now: Instant = Instant.now(), zone: ZoneId = ZoneId.systemDefault()): Long {
-        val start = LocalDate.ofInstant(now, zone).atStartOfDay(zone).toInstant().toEpochMilli()
-        val end = now.toEpochMilli()
-        val events = runCatching { manager(context).queryEvents(start, end) }.getOrNull() ?: return 0L
+    fun foregroundTodayMs(context: Context, pkg: String, now: Instant = Instant.now(), zone: ZoneId = ZoneId.systemDefault()): Long =
+        foregroundOnDay(context, pkg, LocalDate.ofInstant(now, zone), zone, now) ?: 0L
+
+    /** Tempo em primeiro plano num dia local. Null quando o sistema não deixa consultar. */
+    fun foregroundOnDay(
+        context: Context,
+        pkg: String,
+        day: LocalDate,
+        zone: ZoneId = ZoneId.systemDefault(),
+        now: Instant = Instant.now(),
+    ): Long? {
+        val start = day.atStartOfDay(zone).toInstant().toEpochMilli()
+        val end = minOf(day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli(), now.toEpochMilli())
+        if (end <= start) return 0L
+        return foregroundBetween(context, pkg, start, end)
+    }
+
+    private fun foregroundBetween(context: Context, pkg: String, start: Long, end: Long): Long? {
+        val events = runCatching { manager(context).queryEvents(start, end) }.getOrNull() ?: return null
         val open = mutableSetOf<String>()
         var since = -1L
         var total = 0L

@@ -2,7 +2,7 @@
 
 App Android nativo (Kotlin + Jetpack Compose) que pergunta “Você já leu a Bíblia hoje?” antes de abrir os apps que a própria pessoa escolheu. O nome vem de Mateus 6:33: “Mas buscai primeiro o reino de Deus, e a sua justiça, e todas estas coisas vos serão acrescentadas.”
 
-Sem login, sem internet, sem anúncios. Tudo fica no aparelho.
+Sem login, sem internet, sem anúncios. A lista de apps fica no aparelho. A sequência, a melhor meta e o tempo no app da Bíblia também ficam no aparelho e entram no backup do Android, para voltarem depois de uma reinstalação. Uma atualização não apaga esses dados.
 
 ## Como funciona
 
