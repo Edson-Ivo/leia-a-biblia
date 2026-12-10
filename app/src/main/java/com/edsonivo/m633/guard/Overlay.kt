@@ -10,11 +10,11 @@ import android.view.View
 import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.widget.FrameLayout
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -49,13 +49,14 @@ class Overlay(private val service: GuardService) {
             setContent {
                 val state by service.app.store.state.collectAsState()
                 M633Theme(state.theme) {
-                    Box(
-                        Modifier
-                            .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.background)
-                            .safeDrawingPadding(),
+                    Surface(
+                        Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.background,
+                        contentColor = MaterialTheme.colorScheme.onBackground,
                     ) {
-                        GateFlow(actions = actions, inApp = false)
+                        Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                            GateFlow(actions = actions, inApp = false)
+                        }
                     }
                 }
             }

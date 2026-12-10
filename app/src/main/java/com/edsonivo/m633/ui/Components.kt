@@ -12,6 +12,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -107,9 +108,10 @@ fun SilencePicker(
     val now = remember { System.currentTimeMillis() }
     var custom by remember { mutableStateOf(false) }
     val muted = LocalExtra.current.muted
+    val ink = MaterialTheme.colorScheme.onBackground
     fun endsAt(m: Int) = hourOf(minOf(now + m * 60_000L, now + max * 60_000L))
 
-    Text("Silenciar por", fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+    Text("Silenciar por", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = ink)
     Text("Até a meia-noite cabem ${DayRules.formatMinutes(max)}.", color = muted, fontSize = 14.sp)
     Spacer(Modifier.height(20.dp))
     if (!custom) {
@@ -125,10 +127,15 @@ fun SilencePicker(
                 },
                 modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp).height(50.dp),
                 shape = RoundedCornerShape(25.dp),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onBackground),
-            ) { Text(label, fontSize = 16.sp) }
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = ink),
+            ) { Text(label, fontSize = 16.sp, color = ink) }
         }
-        TextButton(onClick = onCancel, modifier = Modifier.padding(top = 8.dp)) { Text("Cancelar") }
+        TextButton(
+            onClick = onCancel,
+            modifier = Modifier.padding(top = 8.dp),
+            colors = ButtonDefaults.textButtonColors(contentColor = ink),
+        ) { Text("Cancelar", color = ink) }
     } else {
         var hours by remember { mutableIntStateOf(0) }
         var minutes by remember { mutableIntStateOf(minOf(15, max)) }
@@ -145,17 +152,26 @@ fun SilencePicker(
         )
         Spacer(Modifier.height(20.dp))
         Primary("Silenciar", enabled = total in 1..max) { onPick(total, true) }
-        TextButton(onClick = { custom = false }, modifier = Modifier.padding(top = 8.dp)) { Text("Voltar") }
+        TextButton(
+            onClick = { custom = false },
+            modifier = Modifier.padding(top = 8.dp),
+            colors = ButtonDefaults.textButtonColors(contentColor = ink),
+        ) { Text("Voltar", color = ink) }
     }
 }
 
 @Composable
 private fun Stepper(label: String, value: Int, onMinus: () -> Unit, onPlus: () -> Unit) {
+    val ink = MaterialTheme.colorScheme.onBackground
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        IconButton(onClick = onPlus) { Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "Mais $label") }
-        Text("$value", fontSize = 34.sp, fontWeight = FontWeight.SemiBold)
+        IconButton(onClick = onPlus) {
+            Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "Mais $label", tint = ink)
+        }
+        Text("$value", fontSize = 34.sp, fontWeight = FontWeight.SemiBold, color = ink)
         Text(label, color = LocalExtra.current.muted, fontSize = 13.sp)
-        IconButton(onClick = onMinus) { Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Menos $label") }
+        IconButton(onClick = onMinus) {
+            Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Menos $label", tint = ink)
+        }
     }
 }
 
