@@ -83,6 +83,7 @@ class GuardService : LifecycleService(), SavedStateRegistryOwner {
         }
         ContextCompat.registerReceiver(this, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         running = this
+        com.edsonivo.m633.system.Quiet.reconcile(this)
         lifecycleScope.launch { loop() }
     }
 
@@ -103,6 +104,7 @@ class GuardService : LifecycleService(), SavedStateRegistryOwner {
         val power = getSystemService(PowerManager::class.java)
         while (lifecycleScope.isActive) {
             val store = app.store
+            com.edsonivo.m633.system.Quiet.reconcile(this)
             val state = store.fresh()
             if (!state.onboarded) {
                 overlay.hide()
@@ -115,6 +117,8 @@ class GuardService : LifecycleService(), SavedStateRegistryOwner {
 
             val interactive = power.isInteractive
             val watching = interactive && permsOk && (status == DayStatus.OPEN || overlay.showing)
+            val untilMidnight = com.edsonivo.m633.core.DayRules.nextMidnight(store.now(), store.zone()).toEpochMilli() -
+                System.currentTimeMillis()
             val wait: Long = if (watching) {
                 val fg = tracker.poll()
                 val blocked = fg != null && fg in state.blocked && fg !in protectedPackages(state.biblePackage)
@@ -124,10 +128,10 @@ class GuardService : LifecycleService(), SavedStateRegistryOwner {
                     overlay.showing && fg != null && !home && fg != overlay.gatedPackage && !blocked &&
                         System.currentTimeMillis() - lastDismissedAt > 2_000 -> overlay.hide()
                 }
-                POLL_MS
+                minOf(POLL_MS, maxOf(1_000L, untilMidnight))
             } else {
                 val untilSilenceEnd = state.silenceUntil?.let { it - System.currentTimeMillis() } ?: Long.MAX_VALUE
-                minOf(IDLE_MS, maxOf(1_000L, untilSilenceEnd))
+                minOf(IDLE_MS, maxOf(1_000L, untilSilenceEnd), maxOf(1_000L, untilMidnight))
             }
             withTimeoutOrNull(wait) { wakeups.receive() }
         }

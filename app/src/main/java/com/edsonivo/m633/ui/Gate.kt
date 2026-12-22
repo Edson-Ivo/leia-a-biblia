@@ -57,6 +57,7 @@ abstract class GateActions(protected val context: Context) {
     /** Grava o dia no instante em que o tempo na Bíblia confere, antes de outro toque. */
     fun complete() {
         store.update { DayRules.complete(it, store.today()) }
+        com.edsonivo.m633.system.Quiet.reconcile(context)
         GuardService.wake()
     }
 

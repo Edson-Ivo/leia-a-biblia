@@ -35,6 +35,8 @@ object Permissions {
         (context.getSystemService(Context.POWER_SERVICE) as PowerManager)
             .isIgnoringBatteryOptimizations(context.packageName)
 
+    fun hasDnd(context: Context): Boolean = Quiet.hasAccess(context)
+
     fun required(context: Context): Boolean = hasUsage(context) && hasOverlay(context)
 
     fun usageIntent(context: Context): Intent =
@@ -46,6 +48,8 @@ object Permissions {
 
     fun overlayIntent(context: Context): Intent =
         Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}"))
+
+    fun dndIntent(): Intent = Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
 
     @Suppress("BatteryLife")
     fun batteryIntent(context: Context): Intent =

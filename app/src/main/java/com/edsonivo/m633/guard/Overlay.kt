@@ -122,7 +122,7 @@ class Overlay(private val service: GuardService) {
             val pkg = store.state.value.biblePackage ?: return false
             if (!Apps.isInstalled(service, pkg)) return false
             hide()
-            return Apps.open(service, pkg)
+            return com.edsonivo.m633.system.Quiet.openBible(service, pkg)
         }
 
         override fun chooseOtherBible() {

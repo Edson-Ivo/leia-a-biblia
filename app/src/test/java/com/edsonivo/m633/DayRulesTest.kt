@@ -4,6 +4,7 @@ import com.edsonivo.m633.core.AppState
 import com.edsonivo.m633.core.DayRules
 import com.edsonivo.m633.core.DayStatus
 import com.edsonivo.m633.core.MessageBank
+import com.edsonivo.m633.core.QuietRules
 import com.edsonivo.m633.core.SilenceChoice
 import com.edsonivo.m633.core.Tree
 import org.junit.Assert.assertEquals
@@ -126,6 +127,16 @@ class DayRulesTest {
         val newer = DayRules.keepProgress(kept.copy(streak = 10, best = 10, lastCompleted = day1.plusDays(9)), saved)
         assertEquals(10, newer.streak)
         assertEquals(10, newer.best)
+    }
+
+    @Test
+    fun quietHoldsOnlyUntilTheReadingIsConfirmedOrTheDayEnds() {
+        assertTrue(QuietRules.shouldStart(confirmedToday = false))
+        assertTrue(!QuietRules.shouldStart(confirmedToday = true))
+        assertTrue(QuietRules.holding(day1, confirmedToday = false, today = day1))
+        assertTrue(!QuietRules.holding(day1, confirmedToday = true, today = day1))
+        assertTrue(!QuietRules.holding(day1, confirmedToday = false, today = day1.plusDays(1)))
+        assertTrue(!QuietRules.holding(null, confirmedToday = false, today = day1))
     }
 
     @Test

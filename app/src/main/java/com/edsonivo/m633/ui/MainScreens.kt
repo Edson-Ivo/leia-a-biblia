@@ -63,6 +63,8 @@ fun HomeScreen(
     readMinutes: Long,
     bibleLabel: String,
     missing: List<String>,
+    quiet: Boolean,
+    quietMissed: Boolean,
     onRead: () -> Unit,
     onAlreadyRead: () -> Unit,
     onSilence: () -> Unit,
@@ -115,6 +117,17 @@ fun HomeScreen(
                 }
             }
             DayStatus.DONE -> Muted("Hoje você já leu. Até a meia-noite não perguntamos de novo.", size = 13)
+        }
+        if (quiet && status != DayStatus.DONE) {
+            Spacer(Modifier.height(8.dp))
+            Muted("Não perturbe ligado. As notificações voltam quando você confirmar a leitura.", size = 13)
+        } else if (quietMissed && status != DayStatus.DONE) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "O Não perturbe não pôde ser ligado. Falta o acesso à política de notificação.",
+                color = MaterialTheme.colorScheme.error, fontSize = 13.sp, textAlign = TextAlign.Center,
+            )
+            TextButton(onClick = onFixPermissions) { Text("Resolver") }
         }
         if (missing.isNotEmpty()) {
             Spacer(Modifier.height(8.dp))
@@ -214,7 +227,7 @@ fun AboutScreen(version: String) {
         )
         AboutBlock(
             "A leitura é conferida",
-            "Quando você diz que já leu, o app confere o tempo real que o app da Bíblia escolhido ficou aberto hoje. Sem o mínimo que você escolheu, a resposta não é aceita e o app da Bíblia abre. Esse mínimo se escolhe na configuração e pode mudar nos Ajustes.",
+            "Quando você diz que já leu, o app confere o tempo real que o app da Bíblia escolhido ficou aberto hoje. Sem o mínimo que você escolheu, a resposta não é aceita e o app da Bíblia abre. Esse mínimo se escolhe na configuração e pode mudar nos Ajustes. Ao abrir a Bíblia para a leitura do dia, o celular entra em Não perturbe e só volta ao modo de antes quando você confirma que leu, ou à meia-noite.",
         )
         AboutBlock(
             "Silenciar",
