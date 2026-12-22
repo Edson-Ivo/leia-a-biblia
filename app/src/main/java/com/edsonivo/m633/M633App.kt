@@ -12,6 +12,7 @@ class M633App : Application() {
     override fun onCreate() {
         super.onCreate()
         store = Store(this)
+        com.edsonivo.m633.system.Quiet.reconcile(this)
     }
 }
 

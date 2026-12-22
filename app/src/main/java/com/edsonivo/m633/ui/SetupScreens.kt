@@ -100,6 +100,12 @@ fun PermissionsPanel(tick: Int, onRequestNotifications: () -> Unit) {
             action = "Permitir exibir sobre outros apps",
         ) { context.startActivity(Permissions.overlayIntent(context)) }
         PermissionRow(
+            title = "Não perturbe",
+            body = "Para o celular não receber notificações enquanto você lê a Bíblia, até confirmar a leitura. Sem isso o app continua funcionando.",
+            ok = Permissions.hasDnd(context),
+            action = "Permitir Não perturbe",
+        ) { context.startActivity(Permissions.dndIntent()) }
+        PermissionRow(
             title = "Notificação (opcional)",
             body = "O aviso fixo é o lembrete trabalhando. Sem ele o Android pode parar o app.",
             ok = Permissions.hasNotifications(context),
@@ -147,9 +153,9 @@ fun OnboardingPermissions(tick: Int, onRequestNotifications: () -> Unit, onBack:
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         IconButton(onClick = onBack, modifier = Modifier.padding(top = 8.dp)) { Icon(Icons.Filled.ArrowBack, contentDescription = "Voltar") }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Text("Duas permissões", fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+            Text("Permissões", fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
-            Muted("As duas primeiras são obrigatórias e são ligadas nas configurações do Android. Depois, volte para cá.", align = TextAlign.Start)
+            Muted("Acesso de uso e exibir sobre outros apps são obrigatórios. O Não perturbe é pedido aqui também: sem ele o app continua, e avisa quando não puder silenciar as notificações. Depois de ligar, volte para cá.", align = TextAlign.Start)
             Spacer(Modifier.height(10.dp))
             PermissionsPanel(tick, onRequestNotifications)
         }

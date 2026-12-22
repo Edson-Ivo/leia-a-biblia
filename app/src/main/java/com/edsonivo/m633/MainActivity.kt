@@ -95,6 +95,7 @@ class MainActivity : ComponentActivity() {
         lifecycle.addObserver(LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 tick++
+                com.edsonivo.m633.system.Quiet.reconcile(this)
                 GuardService.start(this)
             }
         })
@@ -348,9 +349,11 @@ private fun MainTabs(screen: Screen, tick: Int, onScreen: (Screen) -> Unit) {
                         readMinutes = readMinutes,
                         bibleLabel = bibleLabel,
                         missing = missing,
+                        quiet = com.edsonivo.m633.system.Quiet.holding(activity),
+                        quietMissed = com.edsonivo.m633.system.Quiet.missed(activity),
                         onRead = {
                             val pkg = state.biblePackage
-                            if (pkg == null || !Apps.open(activity, pkg)) onScreen(Screen.SETTINGS)
+                            if (pkg == null || !com.edsonivo.m633.system.Quiet.openBible(activity, pkg)) onScreen(Screen.SETTINGS)
                         },
                         onAlreadyRead = { gateOpen = true },
                         onSilence = { silenceOpen = true },
@@ -412,7 +415,7 @@ private fun MainTabs(screen: Screen, tick: Int, onScreen: (Screen) -> Unit) {
                 override fun openBible(): Boolean {
                     val pkg = store.state.value.biblePackage ?: return false
                     gateOpen = false
-                    return Apps.open(activity, pkg)
+                    return com.edsonivo.m633.system.Quiet.openBible(activity, pkg)
                 }
                 override fun chooseOtherBible() {
                     gateOpen = false
