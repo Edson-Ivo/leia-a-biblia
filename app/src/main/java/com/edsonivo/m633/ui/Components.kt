@@ -29,11 +29,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -48,6 +50,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -65,9 +68,10 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
-import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -253,6 +257,7 @@ private val SHEEP = 72.dp
 /**
  * A ovelha solta na área do Início. `x` e `y` vão de 0 a 1:
  * 0 e 1 é o canto de baixo à esquerda. Um toque curto abre a mensagem; um arrasto muda o lugar.
+ * O lugar muda na hora de desenhar, sem recompor, para o dedo não perder a ovelha.
  */
 @Composable
 fun SheepSpot(
@@ -268,67 +273,17 @@ fun SheepSpot(
 ) {
     val px = remember { mutableFloatStateOf(x.coerceIn(0f, 1f)) }
     val py = remember { mutableFloatStateOf(y.coerceIn(0f, 1f)) }
+    val dragging = remember { mutableStateOf(false) }
     val spanXState = remember { mutableFloatStateOf(1f) }
     val spanYState = remember { mutableFloatStateOf(1f) }
     val place = rememberUpdatedState(onPlace)
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val density = LocalDensity.current
-        val insetX = 14.dp
-        val insetY = 6.dp
-        spanXState.floatValue = with(density) { (maxWidth - SHEEP - insetX * 2).toPx() }.coerceAtLeast(1f)
-        spanYState.floatValue = with(density) { (maxHeight - SHEEP - insetY * 2).toPx() }.coerceAtLeast(1f)
-        val sheepX = with(density) { insetX.toPx() } + px.floatValue * spanXState.floatValue
-        val sheepY = with(density) { insetY.toPx() } + py.floatValue * spanYState.floatValue
-        val bubbleToLeft = px.floatValue > 0.55f
-        Layout(
-            modifier = Modifier.fillMaxSize(),
-            content = {
-                Character(
-                    status = status,
-                    message = message,
-                    themeLabel = themeLabel,
-                    open = open,
-                    bubbleToLeft = bubbleToLeft,
-                    onTap = onTap,
-                    onCloseBubble = onCloseBubble,
-                    onDrag = { delta ->
-                        px.floatValue = (px.floatValue + delta.x / spanXState.floatValue).coerceIn(0f, 1f)
-                        py.floatValue = (py.floatValue + delta.y / spanYState.floatValue).coerceIn(0f, 1f)
-                    },
-                    onDragEnd = { place.value(px.floatValue, py.floatValue) },
-                )
-            },
-        ) { measurables, constraints ->
-            val placeable = measurables[0].measure(constraints.copy(minWidth = 0, minHeight = 0))
-            layout(constraints.maxWidth, constraints.maxHeight) {
-                val sheepPx = SHEEP.roundToPx()
-                val left = if (bubbleToLeft) sheepX.roundToInt() + sheepPx - placeable.width else sheepX.roundToInt()
-                val top = sheepY.roundToInt() - (placeable.height - sheepPx)
-                placeable.place(left, top)
-            }
+    val tap = rememberUpdatedState(onTap)
+    LaunchedEffect(x, y) {
+        if (!dragging.value) {
+            px.floatValue = x.coerceIn(0f, 1f)
+            py.floatValue = y.coerceIn(0f, 1f)
         }
     }
-}
-
-/** O cordeiro que flutua. Ao toque, fala uma mensagem com os versículos que a sustentam. */
-@Composable
-private fun Character(
-    status: DayStatus,
-    message: Message?,
-    themeLabel: String,
-    open: Boolean,
-    bubbleToLeft: Boolean,
-    onTap: () -> Unit,
-    onCloseBubble: () -> Unit,
-    onDrag: (Offset) -> Unit,
-    onDragEnd: () -> Unit,
-) {
-    val float = rememberInfiniteTransition(label = "float")
-    val dy by float.animateFloat(
-        initialValue = 0f, targetValue = -7f,
-        animationSpec = infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "dy",
-    )
     val image = when (status) {
         DayStatus.DONE -> R.drawable.personagem_feliz
         DayStatus.SILENT -> R.drawable.personagem_desconfiado
@@ -340,53 +295,111 @@ private fun Character(
         heldMessage = message
         heldLabel = themeLabel
     }
-    val vanish = TransformOrigin(if (bubbleToLeft) 0.78f else 0.22f, 1f)
-    val tap = rememberUpdatedState(onTap)
-    val drag = rememberUpdatedState(onDrag)
-    val dragEnd = rememberUpdatedState(onDragEnd)
-    Column(horizontalAlignment = if (bubbleToLeft) Alignment.End else Alignment.Start) {
-        AnimatedVisibility(
-            visible = open && heldMessage != null,
-            enter = fadeIn(tween(320, easing = FastOutSlowInEasing)) +
-                scaleIn(tween(320, easing = FastOutSlowInEasing), initialScale = 0.72f, transformOrigin = vanish),
-            exit = fadeOut(tween(480, easing = FastOutSlowInEasing)) +
-                scaleOut(tween(480, easing = FastOutSlowInEasing), targetScale = 0.12f, transformOrigin = vanish),
+    var tailAtEnd by remember { mutableStateOf(x > 0.55f) }
+    val float = rememberInfiniteTransition(label = "float")
+    val dy by float.animateFloat(
+        initialValue = 0f, targetValue = -7f,
+        animationSpec = infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "dy",
+    )
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val localDensity = LocalDensity.current
+        val insetX = with(localDensity) { 12.dp.toPx() }
+        val insetY = with(localDensity) { 8.dp.toPx() }
+        val sheepPx = with(localDensity) { SHEEP.toPx() }
+        spanXState.floatValue = (with(localDensity) { maxWidth.toPx() } - sheepPx - insetX * 2).coerceAtLeast(1f)
+        spanYState.floatValue = (with(localDensity) { maxHeight.toPx() } - sheepPx - insetY * 2).coerceAtLeast(1f)
+        var bubbleW by remember { mutableIntStateOf(0) }
+        var bubbleH by remember { mutableIntStateOf(0) }
+        val vanish = TransformOrigin(if (tailAtEnd) 0.78f else 0.22f, 1f)
+        Box(
+            Modifier
+                .offset {
+                    val left = insetX + px.floatValue * spanXState.floatValue
+                    val top = insetY + py.floatValue * spanYState.floatValue
+                    val xOff = if (px.floatValue > 0.55f) left + sheepPx - bubbleW else left
+                    IntOffset(xOff.roundToInt(), (top - bubbleH).roundToInt())
+                }
+                .onSizeChanged {
+                    bubbleW = it.width
+                    bubbleH = it.height
+                },
         ) {
-            heldMessage?.let { Bubble(it, heldLabel, bubbleToLeft, onCloseBubble) }
+            AnimatedVisibility(
+                visible = open && heldMessage != null,
+                enter = fadeIn(tween(320, easing = FastOutSlowInEasing)) +
+                    scaleIn(tween(320, easing = FastOutSlowInEasing), initialScale = 0.72f, transformOrigin = vanish),
+                exit = fadeOut(tween(480, easing = FastOutSlowInEasing)) +
+                    scaleOut(tween(480, easing = FastOutSlowInEasing), targetScale = 0.12f, transformOrigin = vanish),
+            ) {
+                heldMessage?.let { Bubble(it, heldLabel, tailAtEnd, onCloseBubble) }
+            }
         }
-        Image(
-            painter = painterResource(image),
-            contentDescription = "Ovelha. Toque para ouvir uma mensagem. Arraste para mover.",
-            modifier = Modifier
+        Box(
+            Modifier
+                .offset {
+                    IntOffset(
+                        (insetX + px.floatValue * spanXState.floatValue).roundToInt(),
+                        (insetY + py.floatValue * spanYState.floatValue).roundToInt(),
+                    )
+                }
                 .size(SHEEP)
-                .graphicsLayer { translationY = dy * density }
-                .clip(CircleShape)
+                .systemGestureExclusion()
                 .pointerInput(Unit) {
                     val slop = viewConfiguration.touchSlop
+                    fun moveBy(delta: Offset) {
+                        px.floatValue = (px.floatValue + delta.x / spanXState.floatValue).coerceIn(0f, 1f)
+                        py.floatValue = (py.floatValue + delta.y / spanYState.floatValue).coerceIn(0f, 1f)
+                        val nextTail = px.floatValue > 0.55f
+                        if (nextTail != tailAtEnd) tailAtEnd = nextTail
+                    }
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
-                        var dragging = false
+                        var moved = false
                         var total = 0f
                         while (true) {
                             val event = awaitPointerEvent()
-                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                            if (!change.pressed) {
-                                if (dragging) dragEnd.value() else tap.value()
+                            val change = event.changes.firstOrNull { it.id == down.id }
+                            if (change == null) {
+                                if (moved) {
+                                    dragging.value = false
+                                    place.value(px.floatValue, py.floatValue)
+                                }
                                 break
                             }
                             val delta = change.positionChange()
-                            if (delta != Offset.Zero) {
-                                total += delta.getDistance()
-                                if (!dragging && total > slop) dragging = true
-                                if (dragging) {
-                                    change.consume()
-                                    drag.value(delta)
+                            if (!change.pressed) {
+                                if (moved) {
+                                    if (delta != Offset.Zero) moveBy(delta)
+                                    dragging.value = false
+                                    place.value(px.floatValue, py.floatValue)
+                                } else {
+                                    tap.value()
                                 }
+                                break
+                            }
+                            if (delta == Offset.Zero) continue
+                            total += delta.getDistance()
+                            if (!moved && total > slop) {
+                                moved = true
+                                dragging.value = true
+                            }
+                            if (moved) {
+                                change.consume()
+                                moveBy(delta)
                             }
                         }
                     }
                 },
-        )
+        ) {
+            Image(
+                painter = painterResource(image),
+                contentDescription = "Ovelha. Toque para ouvir uma mensagem. Arraste para mover.",
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { translationY = if (dragging.value) 0f else dy * density },
+            )
+        }
     }
 }
 
